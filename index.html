@@ -559,8 +559,7 @@ var flt={s:'',c:'',k:'',cl:''};var matFacet='court';
 var sTab='courts',mTab='active',tTab='pending';
 var bulkSel=new Set(),bulkMode=false;
 var linkedFilter='',_searchTimer=null;
-var sUrl=localStorage.getItem(SK)||'',sSt='off',sTimer=null,sTm='',_syncErr=localStorage.getItem('ld_lastErr')||'',_syncErrT=localStorage.getItem('ld_errT')||'',_syncDiagT=localStorage.getItem('ld_diagT')||'',_diagRunning=false,APPVER='49';
-var CF=false,_cfEtag=null,_cfPushedStr='',_cfAuthMsgd=false;var PMID='__personal__';
+var sUrl=localStorage.getItem(SK)||'',sSt='off',sTimer=null,sTm='',_syncErr=localStorage.getItem('ld_lastErr')||'',_syncErrT=localStorage.getItem('ld_errT')||'',_syncDiagT=localStorage.getItem('ld_diagT')||'',_diagRunning=false,APPVER='49';var PMID='__personal__';
 var theme=localStorage.getItem('ld_theme')||'dark';
 var workTab='today';var matSort='date',matSortDir=1,tSort2='perfDate',tSortDir=1,cliSort='name',cliSortDir=1;var tlView='active',tlFacet='matter',tlFltMatter='',tlFltClient='',tlFltKind='',tlSort='date',tlSortDir=-1,tlSearch='';function tlSortSet(v){tlSort=v;R()}function tlSortSetDir(){tlSortDir*=-1;R()}var taskMatterFilter='';var draftSearch='',draftSort='name',draftSortDir=1,draftKindFilt='',draftActFilt='';var tSearch='',hTimeFilter='',tFltKind='',tFltMatter='',hSearch='',cliSearch='',expSearch='',mtgSearch='',uSearch='',uSearchResults=[];
 var expFilter='all';var expOpen=new Set();
@@ -738,7 +737,7 @@ function _bumpStamp(cur,old,now){var ch=false;function wc(node,onode){Object.key
 function _stamp(){if(!D)return;if(!_shadow){_shadow=cl(_slim(D));return}var now=_mNow(),changed=_bumpStamp(D,_shadow,now);var cpk=_plainKeys(_slim(D)),opk=_plainKeys(_shadow);D._pm=D._pm||{};Object.keys(cpk).concat(Object.keys(opk)).forEach(function(k){if(cpk[k]!==opk[k]){D._pm[k]=now;changed=true}});var curP={},oldP={};_paths(_slim(D),'',curP);_paths(_shadow,'',oldP);D._tomb=D._tomb||{};Object.keys(oldP).forEach(function(p){if(!curP[p]){D._tomb[p]=now;changed=true}});Object.keys(curP).forEach(function(p){if(D._tomb[p])delete D._tomb[p]});if(changed)D._m=now;_shadow=cl(_slim(D))}
 function schedulePush(){if(typeof sUrl==='undefined'||!sUrl||_applyingRemote)return;if(_pushTmr)clearTimeout(_pushTmr);_pushTmr=setTimeout(function(){_pushTmr=null;syncNow()},1500)}
 function flushPush(){if(_pushTmr){clearTimeout(_pushTmr);_pushTmr=null}syncNow()}
-function syncState(){if(!CF&&!sUrl)return'off';if(!navigator.onLine)return'offline';if(sSt==='syncing')return'syncing';if(sSt==='error')return'error';if(!_lastPull||Date.now()-_lastPull>18e5)return'stale';return'synced'}
+function syncState(){if(!sUrl)return'off';if(!navigator.onLine)return'offline';if(sSt==='syncing')return'syncing';if(sSt==='error')return'error';if(!_lastPull||Date.now()-_lastPull>18e5)return'stale';return'synced'}
 function _hasId(v){return v&&typeof v==='object'&&!Array.isArray(v)&&('id' in v)}
  function _ts(o){return(o&&o._m)||0}
 // Last-Write-Wins merge. Records union by id; per shared id the newer _m wins wholesale, but id-bearing child arrays merge independently so edits to different records never clobber each other. No common base needed — a stale remote read can never revert a newer local change.
@@ -787,41 +786,12 @@ function _fetchJSON(url){
 }
 // One serialized sync cycle: GET → LWW-merge → apply locally → PUT if we differ. Never overlaps itself (mutex); coalesces bursts via _syncAgain.
 var _syncFails=0;
-// Cloudflare data cycle: same-origin fetch to /api/data. Unlike the old
-// no-cors POST, this sees real success/failure, polls cheaply with ETag
-// (304 when unchanged) and pushes with If-Match (409 => another device
-// wrote; we re-sync and re-merge, never clobber).
-async function _cfCycle(){
-  var h={};if(_cfEtag)h['If-None-Match']=_cfEtag;
-  var r=await fetch('/api/data',{headers:h,cache:'no-store'});
-  var ct=(r.headers.get('content-type')||'');
-  if(r.status===403||r.redirected||ct.indexOf('json')<0&&r.status!==304){sSt='error';_syncErr='Sign-in expired, reload to continue';_syncErrT=new Date().toLocaleString();_saveDiag();if(!_cfAuthMsgd){_cfAuthMsgd=true;toast('Session expired, reload to sign in')}return;}
-  _markPulled();_syncFails=0;_cfAuthMsgd=false;
-  var remote=null,haveRemote=false;
-  if(r.status===304){}
-  else if(r.ok){var et=r.headers.get('ETag');if(et)_cfEtag=et;var t=await r.text();remote=t?JSON.parse(t):{};haveRemote=true;}
-  else{throw new Error('GET '+r.status);}
-  var merged=(haveRemote&&remote&&!remote.error)?reconcile(_slim(remote)):cl(D);try{harvestLists(merged)}catch(e){}
-  var beforeStr=JSON.stringify(_slim(D));var mergedSlim=_slim(merged);var mergedStr=JSON.stringify(mergedSlim);
-  var changedLocal=mergedStr!==beforeStr;
-  if(changedLocal){_applyingRemote=true;D=merged;try{_lastSL=JSON.stringify(D);localStorage.setItem(DK,_lastSL)}catch(e){}_shadow=cl(_slim(D));_applyingRemote=false}
-  if(mergedStr!==_cfPushedStr){
-    var p=await fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json','If-Match':_cfEtag||''},body:mergedStr});
-    if(p.status===409){_cfEtag=null;_syncAgain=true;}
-    else if(p.ok){try{var pr=await p.json();if(pr&&pr.ver!=null)_cfEtag='"'+pr.ver+'"';}catch(e){}_cfPushedStr=mergedStr;}
-    else if(p.status===403){sSt='error';_syncErr='Sign-in expired, reload';return;}
-    else{throw new Error('PUT '+p.status);}
-  }
-  sSt='synced';_syncErr='';sTm=new Date().toLocaleTimeString();_autoBak();
-  if(changedLocal){var busy=modal||(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));if(!busy)_quietR();else _pendR=true}
-}
 async function syncNow(){
-  if(!CF&&!sUrl)return;
+  if(!sUrl)return;
   if(_syncBusy){_syncAgain=true;return}
   if(!navigator.onLine){sSt='offline';rSI();return}
   _syncBusy=true;if(sSt!=='synced')sSt='syncing';rSI();
   try{
-    if(CF){await _cfCycle();}else{
     var remote=await _fetchJSON(sUrl);_markPulled();_syncFails=0;
     if(remote&&!remote.empty&&!remote.error)remote=_slim(remote); // drop any file-bloat an old version pushed, before it can enter local
     var merged=(remote&&!remote.empty&&!remote.error)?reconcile(remote):cl(D);try{harvestLists(merged)}catch(e){}
@@ -833,7 +803,6 @@ async function syncNow(){
     var _pm=(mergedSlim&&mergedSlim._m)||0;if(needPush){await fetch(sUrl,{method:'POST',body:JSON.stringify(mergedSlim),mode:'no-cors'})}
     _markPushed(_pm,mergedSlim);sSt='synced';_syncErr='';sTm=new Date().toLocaleTimeString();_autoBak();
     if(changedLocal){var busy=modal||(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));if(!busy)_quietR();else _pendR=true}
-    }
   }catch(e){
     _syncFails++;
     if(_syncFails>=8){sSt='error';_syncErr=(e&&e.message)||'network';_syncErrT=new Date().toLocaleString();_saveDiag();if(!_diagRunning){_diagRunning=true;testSync(true).then(function(){_diagRunning=false},function(){_diagRunning=false})}}
@@ -843,7 +812,7 @@ async function syncNow(){
 }
 function push(){return syncNow()}
 function pull(){return syncNow()}
-function startSync(){if(sTimer)clearInterval(sTimer);if(CF||sUrl)sTimer=setInterval(function(){if(!_syncBusy)syncNow()},12000)}
+function startSync(){if(sTimer)clearInterval(sTimer);if(sUrl)sTimer=setInterval(function(){if(!_syncBusy)syncNow()},12000)}
 document.addEventListener('visibilitychange',function(){if(sUrl&&!document.hidden)syncNow()});
 window.addEventListener('focus',function(){if(sUrl)syncNow()});
 window.addEventListener('pagehide',function(){if(_pushTmr){clearTimeout(_pushTmr);_pushTmr=null}if(sUrl)syncNow()});
@@ -1805,7 +1774,7 @@ function rSet(){
     '<p style="font-size:10px;color:var(--mu);margin-top:12px;line-height:1.5">Note: browsers can\u2019t deliver reminders when the app is fully closed without a paid push server. Keep LegalDesk installed/open (a pinned tab works). On iPhone, add to Home Screen and open once a day.</p>'+
     '</div></div>';
   } else if(ac.k==='sync'){
-    body='<div class="card" style="max-width:480px"><div class="card-b"><h3 style="margin-bottom:8px">Data Sync (Cloud)</h3><div class="fl"><label>'+(CF?'Google Drive file-sync URL (for PDFs / scans, optional)':'Web App URL')+'</label><input id="sUrlI" value="'+esc(sUrl)+'" placeholder="https://script.google.com/macros/s/.../exec"></div><div style="display:flex;gap:5px;margin-bottom:10px"><button class="btn bp bsm" onclick="var u=document.getElementById(\'sUrlI\');if(!u||!u.value.trim()){toast(\'Enter URL\');return}sUrl=u.value.trim();localStorage.setItem(SK,sUrl);pull().then(function(){if(sSt===\'error\')push()});startSync();R();toast(\'Connected!\')">Connect</button>'+(sUrl?'<button class="btn bs bsm" onclick="pull().then(function(){toast(\'Pulled\')})">Pull</button><button class="btn bs bsm" onclick="push().then(function(){toast(\'Pushed\')})">Push</button><button class="btn bdn bxs" onclick="sUrl=\'\';localStorage.removeItem(SK);clearInterval(sTimer);sSt=\'off\';R()">x</button>':'')+'<button class="btn bs bxs" onclick="testSync()">Test</button>'+'</div><div style="background:'+((CF||sUrl)?'var(--okL)':'var(--bg)')+';border-radius:7px;padding:8px 12px;font-size:12px;color:'+((CF||sUrl)?'var(--ok)':'var(--t2)')+'">'+(CF?''+ldIcon('check')+' Data: Cloudflare (private)'+(sUrl?' \u00b7 Files: Google Drive':''):(sUrl?''+ldIcon('check')+' Connected':'Not connected'))+'</div>'+(_syncErr?'<div style="background:var(--dnL);color:var(--dn);border-radius:7px;padding:6px 10px;font-size:11px;margin-top:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><b>Last error</b>'+(_syncErrT?' · '+esc(_syncErrT):'')+'<br>'+esc(_syncErr)+'</div><button title="Clear" onclick="clearErr()" style="background:none;border:none;color:var(--dn);font-size:13px;cursor:pointer;flex-shrink:0">✕</button></div>':'')+(_syncDiag?'<div style="margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:10px;color:var(--mu)">Test report'+(_syncDiagT?' · '+esc(_syncDiagT):'')+'</span><span style="display:flex;gap:6px"><button onclick="copyDiag()" style="background:var(--sf2);border:1px solid var(--bd);color:var(--tx);font-size:10px;border-radius:5px;padding:2px 8px;cursor:pointer">Copy</button><button title="Clear" onclick="clearDiag()" style="background:none;border:none;color:var(--mu);font-size:13px;cursor:pointer">✕</button></span></div><pre style="background:#0b1220;color:#93c5fd;border-radius:7px;padding:8px 10px;font-size:10px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto;margin:0">'+esc(_syncDiag)+'</pre></div>':'')+'<div style="font-size:10px;color:var(--mu);margin-top:6px">Large file attachments (order/note PDFs) stay on this device and aren\u2019t synced \u2014 this keeps sync fast and error-free. Use \u201cPush\u201d once from your main device to repair a stuck cloud copy.</div><div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)"><h4 style="font-size:13px;font-weight:700;margin-bottom:8px">'+ldIcon('save')+' Local Backup</h4><p style="font-size:11px;color:var(--t2);margin-bottom:8px">Download a JSON backup for offline safety.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn bp bsm" onclick="dlBackup()">Download</button><label class="btn bs bsm" style="cursor:pointer">Import<input type="file" accept=".json" style="display:none" onchange="imBackup(this)"></label><button class="btn bs bsm" onclick="restoreAuto()">Restore auto-backup</button><button class="btn bdn bsm" onclick="if(confirm(\'Reset ALL data on this device? Make a backup first.\')){localStorage.clear();location.reload()}">Reset</button></div></div><div style="margin-top:8px;font-size:11px;color:var(--t2)">'+(navigator.onLine?''+ldIcon('check')+' Online':''+ldIcon('offline')+' Offline')+' \u00b7 Pending: '+(D.pendingOffline||[]).length+'</div></div></div>';
+    body='<div class="card" style="max-width:480px"><div class="card-b"><h3 style="margin-bottom:8px">Google Drive Sync</h3><div class="fl"><label>Web App URL</label><input id="sUrlI" value="'+esc(sUrl)+'" placeholder="https://script.google.com/macros/s/.../exec"></div><div style="display:flex;gap:5px;margin-bottom:10px"><button class="btn bp bsm" onclick="var u=document.getElementById(\'sUrlI\');if(!u||!u.value.trim()){toast(\'Enter URL\');return}sUrl=u.value.trim();localStorage.setItem(SK,sUrl);pull().then(function(){if(sSt===\'error\')push()});startSync();R();toast(\'Connected!\')">Connect</button>'+(sUrl?'<button class="btn bs bsm" onclick="pull().then(function(){toast(\'Pulled\')})">Pull</button><button class="btn bs bsm" onclick="push().then(function(){toast(\'Pushed\')})">Push</button><button class="btn bdn bxs" onclick="sUrl=\'\';localStorage.removeItem(SK);clearInterval(sTimer);sSt=\'off\';R()">x</button>':'')+'<button class="btn bs bxs" onclick="testSync()">Test</button>'+'</div><div style="background:'+(sUrl?'var(--okL)':'var(--bg)')+';border-radius:7px;padding:8px 12px;font-size:12px;color:'+(sUrl?'var(--ok)':'var(--t2)')+'">'+(sUrl?''+ldIcon('check')+' Connected':'Not connected')+'</div>'+(_syncErr?'<div style="background:var(--dnL);color:var(--dn);border-radius:7px;padding:6px 10px;font-size:11px;margin-top:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><b>Last error</b>'+(_syncErrT?' · '+esc(_syncErrT):'')+'<br>'+esc(_syncErr)+'</div><button title="Clear" onclick="clearErr()" style="background:none;border:none;color:var(--dn);font-size:13px;cursor:pointer;flex-shrink:0">✕</button></div>':'')+(_syncDiag?'<div style="margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:10px;color:var(--mu)">Test report'+(_syncDiagT?' · '+esc(_syncDiagT):'')+'</span><span style="display:flex;gap:6px"><button onclick="copyDiag()" style="background:var(--sf2);border:1px solid var(--bd);color:var(--tx);font-size:10px;border-radius:5px;padding:2px 8px;cursor:pointer">Copy</button><button title="Clear" onclick="clearDiag()" style="background:none;border:none;color:var(--mu);font-size:13px;cursor:pointer">✕</button></span></div><pre style="background:#0b1220;color:#93c5fd;border-radius:7px;padding:8px 10px;font-size:10px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto;margin:0">'+esc(_syncDiag)+'</pre></div>':'')+'<div style="font-size:10px;color:var(--mu);margin-top:6px">Large file attachments (order/note PDFs) stay on this device and aren\u2019t synced \u2014 this keeps sync fast and error-free. Use \u201cPush\u201d once from your main device to repair a stuck cloud copy.</div><div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)"><h4 style="font-size:13px;font-weight:700;margin-bottom:8px">'+ldIcon('save')+' Local Backup</h4><p style="font-size:11px;color:var(--t2);margin-bottom:8px">Download a JSON backup for offline safety.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn bp bsm" onclick="dlBackup()">Download</button><label class="btn bs bsm" style="cursor:pointer">Import<input type="file" accept=".json" style="display:none" onchange="imBackup(this)"></label><button class="btn bs bsm" onclick="restoreAuto()">Restore auto-backup</button><button class="btn bdn bsm" onclick="if(confirm(\'Reset ALL data on this device? Make a backup first.\')){localStorage.clear();location.reload()}">Reset</button></div></div><div style="margin-top:8px;font-size:11px;color:var(--t2)">'+(navigator.onLine?''+ldIcon('check')+' Online':''+ldIcon('offline')+' Offline')+' \u00b7 Pending: '+(D.pendingOffline||[]).length+'</div></div></div>';
   } else {
     var raw=(D[ac.f]||[]).slice();var q=(setSearch||'').toLowerCase();var list=raw.map(function(v){return{v:v,u:listUsage(ac.f,v)}});if(q)list=list.filter(function(o){return o.v.toLowerCase().indexOf(q)>=0});if(setFilt==='used')list=list.filter(function(o){return o.u>0});else if(setFilt==='unused')list=list.filter(function(o){return o.u===0});list.sort(function(a,b){var r=setSortF==='uses'?(a.u-b.u):_alpha(a.v,b.v);return r*setSortDir});var totU=raw.reduce(function(s,v){return s+listUsage(ac.f,v)},0);
     var items='';list.forEach(function(o){var i=D[ac.f].indexOf(o.v);var sel=setBulk.has(o.v);items+='<div class="ci-item"'+(sel?' style="background:var(--acL)"':'')+'><input type="checkbox" style="width:14px;height:14px;margin-right:8px;accent-color:var(--ac)" '+(sel?'checked':'')+' data-v="'+esc(o.v)+'" onclick="toggleSetBulk(\''+ac.f+'\',this.getAttribute(\'data-v\'))"><span style="flex:1">'+esc(o.v)+'</span><span class="bg" style="background:var(--bg2);color:var(--t2);margin-right:6px" title="records using this">'+o.u+'</span><button class="btn bxs bs" onclick="editListItem(\''+ac.f+'\','+i+')" title="Rename everywhere">\u270e</button><button class="btn bxs bdn" onclick="delListItem(\''+ac.f+'\','+i+')">\u2715</button></div>'});
@@ -2508,7 +2477,7 @@ if(!flt.cl)flt.cl='';
 autoHearingTasks();
 
 R();
-(function(){fetch('/api/data',{method:'GET',cache:'no-store'}).then(function(r){var ct=(r.headers.get('content-type')||'');if((r.ok&&ct.indexOf('json')>=0)||r.status===304){CF=true;rSI();pull();startSync();}else{if(sUrl){pull();startSync()}}},function(){if(sUrl){pull();startSync()}})})();setTimeout(function(){try{var b=JSON.stringify(D).length;ldExtract(D);if(JSON.stringify(D).length!==b)sL()}catch(e){}},1500);setTimeout(fsRun,4000);setInterval(fsRun,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}setInterval(rSI,60000);
+if(sUrl){pull();startSync()}setTimeout(function(){try{var b=JSON.stringify(D).length;ldExtract(D);if(JSON.stringify(D).length!==b)sL()}catch(e){}},1500);setTimeout(fsRun,4000);setInterval(fsRun,30000);try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}setInterval(rSI,60000);
 setTimeout(function(){if(getAlerts().enabled)fireNotif()},4000);
 try{if(!sessionStorage.getItem('ld_briefed')){sessionStorage.setItem('ld_briefed','1');setTimeout(dayBriefing,2600)}}catch(e){}
 setInterval(function(){if(getAlerts().enabled)fireNotif()},5*60*1000);
