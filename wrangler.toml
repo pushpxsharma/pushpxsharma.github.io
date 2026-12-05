@@ -1,0 +1,8 @@
+# Cloudflare Pages config for LegalDesk.
+# Static files are served from the repo root; the /functions folder provides
+# the sync API (/api/data). Bind a KV namespace named LEGALDESK_KV in the
+# Cloudflare dashboard (Pages project > Settings > Functions > KV namespace
+# bindings), or with: wrangler pages deploy . --kv LEGALDESK_KV=<namespace_id>
+name = "legaldesk"
+pages_build_output_dir = "."
+compatibility_date = "2025-01-01"
