@@ -2,8 +2,8 @@
    Strategy: cache the app shell + libraries on first online visit, then serve
    from cache when offline. The Google Apps Script sync endpoint is never cached
    (it must always hit the network so sync stays correct). */
-var CACHE = 'legaldesk-v49-3';
-var CORE = ['./','index.html','LegalDesk.html','manifest.json','corresp-data.js','classification-data.js','limitation-data.js','logo.png','icon-192.png','icon-512.png','icon-180.png','favicon-16.png','favicon-32.png','favicon-48.png','favicon-64.png'];
+var CACHE = 'legaldesk-v50';
+var CORE = ['./','index.html','manifest.json','corresp-data.js','classification-data.js','logo.png','icon-192.png','icon-512.png','icon-180.png','favicon-16.png','favicon-32.png','favicon-48.png','favicon-64.png'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
@@ -33,7 +33,7 @@ self.addEventListener('fetch', function (e) {
         .then(function (resp) { var c = resp.clone(); caches.open(CACHE).then(function (cache) { cache.put(req, c); }); return resp; })
         .catch(function () {
           return caches.match(req).then(function (r) {
-            return r || caches.match('index.html') || caches.match('LegalDesk.html') || caches.match('./');
+            return r || caches.match('index.html') || caches.match('./');
           });
         })
     );
