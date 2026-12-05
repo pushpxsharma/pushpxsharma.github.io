@@ -9,9 +9,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="limitation-data.js?v=2"></script>
-<script src="corresp-data.js?v=2"></script>
-<script src="classification-data.js?v=1"></script>
+<script src="corresp-data.js"></script>
+<script src="classification-data.js"></script>
 <link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden}
@@ -562,7 +561,7 @@ var linkedFilter='',_searchTimer=null;
 var sUrl=localStorage.getItem(SK)||'',sSt='off',sTimer=null,sTm='',_syncErr=localStorage.getItem('ld_lastErr')||'',_syncErrT=localStorage.getItem('ld_errT')||'',_syncDiagT=localStorage.getItem('ld_diagT')||'',_diagRunning=false,APPVER='49';var PMID='__personal__';
 var theme=localStorage.getItem('ld_theme')||'dark';
 var workTab='today';var matSort='date',matSortDir=1,tSort2='perfDate',tSortDir=1,cliSort='name',cliSortDir=1;var tlView='active',tlFacet='matter',tlFltMatter='',tlFltClient='',tlFltKind='',tlSort='date',tlSortDir=-1,tlSearch='';function tlSortSet(v){tlSort=v;R()}function tlSortSetDir(){tlSortDir*=-1;R()}var taskMatterFilter='';var draftSearch='',draftSort='name',draftSortDir=1,draftKindFilt='',draftActFilt='';var tSearch='',hTimeFilter='',tFltKind='',tFltMatter='',hSearch='',cliSearch='',expSearch='',mtgSearch='',uSearch='',uSearchResults=[];
-var limChkId='',limChkTrigger='',limSearch='';var expFilter='all';var expOpen=new Set();
+var expFilter='all';var expOpen=new Set();
 
 function toggleTheme(){theme=theme==='dark'?'light':'dark';localStorage.setItem('ld_theme',theme);document.documentElement.setAttribute('data-theme',theme);R()}
 function upH(){var l=[],t=TD();D.matters.filter(function(m){return m.st==='Active'}).forEach(function(m){(m.h||[]).filter(function(h){return h.dt>=t}).forEach(function(h){l.push(Object.assign({},h,{mid:m.id,mt:m.title,mcn:m.cn,mct:m.ct,mkd:m.kd}))})});return l}
@@ -584,7 +583,7 @@ function clearBulk(){bulkSel.clear();bulkMode=false;R()}
 // ====== MOBILE CHROME ======
 var fabOpen=false;
 function goV(v){V=v;sel=null;selC=null;mobO=false;fabOpen=false;bulkMode=false;bulkSel.clear();R();var m=document.querySelector('.main');if(m)m.scrollTop=0}
-function mTitle(){var t={work:'Work',matters:'Matters',hearings:'Upcoming',tasks:'Tasks',clients:'Clients',payments:'Payments',expenses:'Expenses',research:'Research',meetings:'Meetings',chamber:'Chamber Cal.',timeline:'Timeline',limitation:'Limitation',tools:'Legal Tools',settings:'Settings'};if(sel)return'Matter';return t[V]||'LegalDesk'}
+function mTitle(){var t={work:'Work',matters:'Matters',hearings:'Upcoming',tasks:'Tasks',clients:'Clients',payments:'Payments',expenses:'Expenses',research:'Research',meetings:'Meetings',chamber:'Chamber Cal.',timeline:'Timeline',tools:'Legal Tools',settings:'Settings'};if(sel)return'Matter';return t[V]||'LegalDesk'}
 function focusSearch(){if(V!=='matters'&&V!=='tasks'){goV('matters')}setTimeout(function(){var el=document.getElementById('matterSearch')||document.getElementById('taskSearchInput');if(el)el.focus()},60)}
 function workTodayCount(){var t=TD();var tk=allT().filter(function(x){if(x.isSubTask||x.status==='Done')return false;var s=x.perfDate||x.dueDate,e=x.dueDate||x.perfDate;if(!s&&!e)return false;s=s||e;e=e||s;if(e<s){var _t=s;s=e;e=_t}return s<=t&&e>=t}).length;var hr=upH().filter(function(h){return h.dt===t}).length;return tk+hr}
 function mNav(){
@@ -603,7 +602,7 @@ function mNav(){
   var items=[['work','work','Work',todayN],['matters','matters','Matters',0],['hearings','hearings','Upcoming',0],['tasks','tasks','Tasks',tkPend],['research','research','Research',0]];
   var h='<nav class="mnav">';
   items.forEach(function(it){var act=(V===it[0]&&!sel)?' a':'';h+='<button class="'+act.trim()+'" onclick="goV(\''+it[0]+'\')">'+svg(ic[it[1]])+(it[3]?'<span class="mnb">'+(it[3]>99?'99+':it[3])+'</span>':'')+it[2]+'</button>'});
-  var moreAct=(['clients','expenses','meetings','chamber','timeline','limitation','tools','settings'].indexOf(V)>=0)?' a':'';
+  var moreAct=(['clients','expenses','meetings','chamber','timeline','tools','settings'].indexOf(V)>=0)?' a':'';
   h+='<button class="'+moreAct.trim()+'" onclick="mobO=true;R()">'+svg(ic.more)+'More</button>';
   return h+'</nav>';
 }
@@ -659,7 +658,6 @@ function taskCards(flat,t){
     var done=tk.status==='Done';
     var isRecur=tk.recur&&tk.recur!=='none';
     var tkKey=tk.mid+'|'+tk.tid;
-    var lim=limForTask(tk);
     var pct=subTaskPct(tk);
     var chk=bulkMode?'<span class="lc-chk'+(bulkSel.has(tkKey)?' on':'')+'" onclick="event.stopPropagation();if(bulkSel.has(\''+tkKey+'\'))bulkSel.delete(\''+tkKey+'\');else bulkSel.add(\''+tkKey+'\');R()">'+(bulkSel.has(tkKey)?'\u2713':'')+'</span>':
       (done?'<button class="tc d" onclick="event.stopPropagation();uncompleteTask(\''+tk.mid+'\',\''+tk.tid+'\')">\u2713</button>':'<button class="tc" onclick="event.stopPropagation();completeTask(\''+tk.mid+'\',\''+tk.tid+'\')"></button>');
@@ -667,8 +665,7 @@ function taskCards(flat,t){
     if(tk.perfDate)badges+='<span class="chip">Do '+fDs(tk.perfDate)+'</span>';
     if(tk.dueDate){var dl=dU(tk.dueDate);badges+='<span class="chip '+(dl<0?'chip-dn':dl<=7?'chip-wn':'')+'">\u23f0 '+fDs(tk.dueDate)+' \u00b7 '+(dl<0?Math.abs(dl)+'d over':dl+'d')+'</span>'}
     var _cd=tk.courtDl&&tk.courtDl.on?courtDlDate(tk.courtDl):'';if(_cd){var cdl=dU(_cd);badges+='<span class="chip '+(cdl<0?'chip-dn':cdl<=7?'chip-wn':'chip-ac')+'">\u2696\ufe0f Court '+fDs(_cd)+' \u00b7 '+(cdl<0?Math.abs(cdl)+'d over':cdl+'d')+'</span>'}if(done&&tk.completedAt){badges+='<span class="chip chip-ok">\u2713 Done '+fDs(tk.completedAt)+'</span>'}
-    if(lim){var tl=lim.tillLeft;badges+='<span class="chip '+(tl<0?'chip-dn':tl<=15?'chip-wn':'chip-ok')+'">\u2696 Till '+fDs(lim.till)+' \u00b7 '+(tl<0?Math.abs(tl)+'d over':tl+'d')+'</span>';
-      if(lim.stretchKind==='capped')badges+='<span class="chip chip-dn">\u26a0 Stretch '+fDs(lim.stretch)+'</span>';}
+    
     var subs='';
     if(tk.subTasks.length){subs='<div class="lc-subs">'+tk.subTasks.map(function(st){return'<div class="lc-sub" onclick="event.stopPropagation();completeSubTask(\''+tk.mid+'\',\''+tk.tid+'\',\''+st.id+'\')">'+(st.status==='Done'?'\u2611 <s>'+esc(st.title)+'</s>':'\u2610 '+esc(st.title))+'</div>'}).join('')+'</div>'}
     h+='<div class="lcard" style="'+taskRowStyle(tk,ov)+'" onclick="eT(\''+tk.mid+'\',\''+tk.tid+'\')">'+
@@ -853,7 +850,7 @@ function R(){
     {sep:'Management',items:[['tasks','\u2611','Tasks',tkPend?String(tkPend):''],['drafts','\ud83d\udcc1','Drafts',(D.drafts||[]).length?String((D.drafts||[]).length):''],['expenses','\ud83d\udccb','Expenses']]},
     {sep:'Tracking',items:[['meetings','\ud83e\udd1d','Meetings',mtgCount?String(mtgCount):''],['timeline','\u23f3','Timeline',(D.timelines||[]).length?String((D.timelines||[]).length):'']]},
     {sep:'Calendars',items:[['chamber','\ud83c\udfdb','Chamber Cal.',chPend?String(chPend):'']]},
-    {sep:'Legal Tools',items:[['limitation','\u2696','Limitation'],['tools','\ud83e\uddf0','Legal Tools']]},
+    {sep:'Legal Tools',items:[['tools','\ud83e\uddf0','Legal Tools']]},
     {sep:'System',items:[['settings','\u2699','Settings']]}
   ];
   var navHtml='';
@@ -865,7 +862,7 @@ function R(){
   });
   var xpHtml='';
 
-  var views={work:rWork,matters:rMat,hearings:rHear,tasks:rTask,clients:rCli,drafts:rDrafts,payments:rPay,expenses:rExpenses,research:rResearch,meetings:rMeetings,chamber:rChamber,timeline:rTimeline,limitation:rLimitation,tools:rTools,settings:rSet};
+  var views={work:rWork,matters:rMat,hearings:rHear,tasks:rTask,clients:rCli,drafts:rDrafts,payments:rPay,expenses:rExpenses,research:rResearch,meetings:rMeetings,chamber:rChamber,timeline:rTimeline,tools:rTools,settings:rSet};
   var content=views[V]?views[V]():'';
 
   a.innerHTML='<div class="ov'+(mobO?' s':'')+'" onclick="mobO=false;R()"></div>'+
@@ -1059,10 +1056,10 @@ function rTaskCore(){
     var nd=nxDt(m);
     (m.tk||[]).forEach(function(tk){
       if((tTab==='pending'&&tk.status==='Done')||(tTab==='done'&&tk.status!=='Done'))return;
-      flat.push({isMtg:tk.isMtg,lapsed:tk.lapsed,noDl:tk.noDl,ndoh:tk.ndoh,_ndoh:tk._ndoh,mid:m.id,tid:tk.id,title:tk.title,kind:tk.kind,mt:m.title,mcn:m.cn,mkd:m.kd,mnd:nd,cid:m.cid,perfDate:tk.perfDate,dueDate:tk.dueDate,status:tk.status,expectedMins:tk.expectedMins,actualMins:tk.actualMins,startedAt:tk.startedAt,subTasks:tk.subTasks||[],status:tk.status,completedAt:tk.completedAt||'',limId:tk.limId||'',limTrigger:tk.limTrigger||'',courtDl:tk.courtDl||null,recur:tk.recur,_tlTask:tk._tlTask||false,tlAfter:tk.tlAfter||'',tlId:tk.tlId||'',tlDlId:tk.tlDlId||'',key:m.id+'|'+tk.id});
+      flat.push({isMtg:tk.isMtg,lapsed:tk.lapsed,noDl:tk.noDl,ndoh:tk.ndoh,_ndoh:tk._ndoh,mid:m.id,tid:tk.id,title:tk.title,kind:tk.kind,mt:m.title,mcn:m.cn,mkd:m.kd,mnd:nd,cid:m.cid,perfDate:tk.perfDate,dueDate:tk.dueDate,status:tk.status,expectedMins:tk.expectedMins,actualMins:tk.actualMins,startedAt:tk.startedAt,subTasks:tk.subTasks||[],status:tk.status,completedAt:tk.completedAt||'',courtDl:tk.courtDl||null,recur:tk.recur,_tlTask:tk._tlTask||false,tlAfter:tk.tlAfter||'',tlId:tk.tlId||'',tlDlId:tk.tlDlId||'',key:m.id+'|'+tk.id});
     });
   });
-  (D.personalTasks||[]).forEach(function(tk){if((tTab==='pending'&&tk.status==='Done')||(tTab==='done'&&tk.status!=='Done'))return;flat.push({isMtg:tk.isMtg,lapsed:tk.lapsed,noDl:tk.noDl,mid:PMID,tid:tk.id,title:tk.title,kind:tk.kind,mt:'Personal / Admin',mcn:'',mkd:'',mnd:'',cid:'',perfDate:tk.perfDate,dueDate:tk.dueDate,status:tk.status,expectedMins:tk.expectedMins,actualMins:tk.actualMins,startedAt:tk.startedAt,subTasks:tk.subTasks||[],completedAt:tk.completedAt||'',limId:tk.limId||'',limTrigger:tk.limTrigger||'',courtDl:tk.courtDl||null,recur:tk.recur,_tlTask:false,tlAfter:'',tlId:'',tlDlId:'',_personal:true,key:PMID+'|'+tk.id})});
+  (D.personalTasks||[]).forEach(function(tk){if((tTab==='pending'&&tk.status==='Done')||(tTab==='done'&&tk.status!=='Done'))return;flat.push({isMtg:tk.isMtg,lapsed:tk.lapsed,noDl:tk.noDl,mid:PMID,tid:tk.id,title:tk.title,kind:tk.kind,mt:'Personal / Admin',mcn:'',mkd:'',mnd:'',cid:'',perfDate:tk.perfDate,dueDate:tk.dueDate,status:tk.status,expectedMins:tk.expectedMins,actualMins:tk.actualMins,startedAt:tk.startedAt,subTasks:tk.subTasks||[],completedAt:tk.completedAt||'',courtDl:tk.courtDl||null,recur:tk.recur,_tlTask:false,tlAfter:'',tlId:'',tlDlId:'',_personal:true,key:PMID+'|'+tk.id})});
   // Matter filter (from clicking task count in Matters tab)
   if(taskMatterFilter){flat=flat.filter(function(tk){return tk.mid===taskMatterFilter})}
   if(tFltKind){flat=flat.filter(function(tk){return tk.kind===tFltKind})}
@@ -1071,7 +1068,7 @@ function rTaskCore(){
   if(tSearch){var q=tSearch.toLowerCase();flat=flat.filter(function(tk){return tk.title.toLowerCase().indexOf(q)>=0||tk.mt.toLowerCase().indexOf(q)>=0||tk.mcn.toLowerCase().indexOf(q)>=0||(tk.mkd||'').toLowerCase().indexOf(q)>=0||clientName(tk.cid).toLowerCase().indexOf(q)>=0})}
   // Sort (both tabs)
   var ts2=tSort2,td2=tSortDir;
-    flat.sort(function(a,b){var v=0;if(ts2==='title')v=a.title.localeCompare(b.title);else if(ts2==='matter')v=(a.mt||'').localeCompare(b.mt||'');else if(ts2==='ndoh')v=(a.mnd||'9').localeCompare(b.mnd||'9');else if(ts2==='cn')v=(a.mcn||'').localeCompare(b.mcn||'');else if(ts2==='kind')v=(a.mkd||'').localeCompare(b.mkd||'');else if(ts2==='deadline')v=(a.dueDate||'9').localeCompare(b.dueDate||'9');else if(ts2==='courtdl'){var ca=courtDlDate(a.courtDl),cb=courtDlDate(b.courtDl);v=(ca||'9').localeCompare(cb||'9')}else if(ts2==='completed')v=(a.completedAt||'').localeCompare(b.completedAt||'');else if(ts2==='limtill'){var la=limForTask(a),lb=limForTask(b);v=((la&&la.till)||'9').localeCompare((lb&&lb.till)||'9')}else if(ts2==='limstretch'){var sa=limForTask(a),sb=limForTask(b);v=((sa&&sa.stretch)||'9').localeCompare((sb&&sb.stretch)||'9')}else if(ts2==='completed')v=(a.completedAt||'9').localeCompare(b.completedAt||'9');else v=(a.perfDate||'9').localeCompare(b.perfDate||'9');return v*td2});
+    flat.sort(function(a,b){var v=0;if(ts2==='title')v=a.title.localeCompare(b.title);else if(ts2==='matter')v=(a.mt||'').localeCompare(b.mt||'');else if(ts2==='ndoh')v=(a.mnd||'9').localeCompare(b.mnd||'9');else if(ts2==='cn')v=(a.mcn||'').localeCompare(b.mcn||'');else if(ts2==='kind')v=(a.mkd||'').localeCompare(b.mkd||'');else if(ts2==='deadline')v=(a.dueDate||'9').localeCompare(b.dueDate||'9');else if(ts2==='courtdl'){var ca=courtDlDate(a.courtDl),cb=courtDlDate(b.courtDl);v=(ca||'9').localeCompare(cb||'9')}else if(ts2==='completed')v=(a.completedAt||'').localeCompare(b.completedAt||'');else if(ts2==='completed')v=(a.completedAt||'9').localeCompare(b.completedAt||'9');else v=(a.perfDate||'9').localeCompare(b.perfDate||'9');return v*td2});
   _flatKeys=flat.map(function(x){return x.mid+'|'+x.tid});
   var rows='';
   flat.forEach(function(tk){
@@ -1091,24 +1088,16 @@ function rTaskCore(){
     '<td style="font-size:11px">'+esc(tk.mkd||'')+'</td>'+
     '<td style="font-weight:600;white-space:nowrap;font-size:12px'+(ov?';color:var(--dn)':'')+'">'+(tk.perfDate?fDs(tk.perfDate):'—')+'</td>'+
     (function(){
-      // Deadline (user input) | Limitation Till | Limitation Stretch
+      // Deadline | Court-ordered deadline
       var dl=tk.dueDate;var dlLeft=dl?dU(dl):null;
       var dlCell='<td style="white-space:nowrap;font-size:12px">'+(dl?('<div style="font-weight:700;color:'+dateTx(dlLeft)+'">'+fDs(dl)+'</div><div style="font-size:10px;color:var(--mu)">'+(dlLeft<0?Math.abs(dlLeft)+' d over':dlLeft+' d left')+'</div>'):'<span style="color:var(--mu)">\u2014</span>')+'</td>';
       var cd=tk.courtDl&&tk.courtDl.on?courtDlDate(tk.courtDl):'';var cdLeft=cd?dU(cd):null;
       var courtCell='<td style="white-space:nowrap;font-size:12px">'+(cd?('<div style="font-weight:700;color:'+dateTx(cdLeft)+'">'+fDs(cd)+'</div><div style="font-size:10px;color:var(--mu)">'+(cdLeft<0?Math.abs(cdLeft)+' d over':cdLeft+' d left')+'</div>'):'<span style="color:var(--mu)">\u2014</span>')+'</td>';
-      var lim=limForTask(tk);
-      if(!lim){return dlCell+courtCell+'<td style="color:var(--mu);font-size:11px">\u2014</td><td style="color:var(--mu);font-size:11px">\u2014</td>';}
-      function cnt(n){return n<0?'<span style="color:var(--dn)">'+Math.abs(n)+' d over</span>':'<span style="color:'+(n<=15?'var(--dn)':n<=45?'var(--wn)':'var(--ok)')+'">'+n+' d left</span>';}
-      var tillCell='<td style="white-space:nowrap;font-size:12px"><div style="font-weight:700">'+fD(lim.till)+'</div><div style="font-size:10px;color:var(--mu)">'+lim.tillTotal+' d \u00b7 '+cnt(lim.tillLeft)+'</div></td>';
-      var stCell;
-      if(lim.stretchKind==='capped')stCell='<td style="white-space:nowrap;font-size:12px"><div style="font-weight:700;color:var(--dn)">'+fD(lim.stretch)+'</div><div style="font-size:10px;color:var(--mu)">'+lim.stretchTotal+' d \u00b7 '+cnt(lim.stretchLeft)+'</div></td>';
-      else if(lim.stretchKind==='discretionary')stCell='<td style="font-size:11px;color:var(--wn)">S.5 discretion<div style="font-size:9px;color:var(--mu)">no fixed cap</div></td>';
-      else stCell='<td style="font-size:11px;color:var(--t2)">Not condonable<div style="font-size:9px;color:var(--mu)">suit \u2014 hard bar</div></td>';
-      return dlCell+courtCell+tillCell+stCell;
+      return dlCell+courtCell;
     })()+
     (tTab==='done'?'<td style="font-size:12px;white-space:nowrap;color:var(--ok);font-weight:600">'+(tk.completedAt?fD(tk.completedAt):'\u2014')+'</td>':'')+'</tr>';
   });
-  if(!flat.length)rows='<tr><td colspan="'+(tTab==='done'?14:13)+'" class="es"><p>'+(tTab==='pending'?'No pending tasks':'No completed tasks')+'</p></td></tr>';
+  if(!flat.length)rows='<tr><td colspan="'+(tTab==='done'?10:9)+'" class="es"><p>'+(tTab==='pending'?'No pending tasks':'No completed tasks')+'</p></td></tr>';
 
   var ndWH=noDateMatters().length?'<div class="warn-banner">\u26a0 '+noDateMatters().length+' matter(s) without next date <button class="btn bsm" style="background:var(--wn);color:#fff;margin-left:auto" onclick="V=\'matters\';R()">Review</button></div>':'';
   var chWH=chamberPending().length?'<div class="warn-banner" style="background:var(--acL);border-color:var(--ac);color:var(--ac)">\ud83c\udfdb '+chamberPending().length+' pending in Chamber Calendar <button class="btn bsm" style="background:var(--ac);color:#fff;margin-left:auto" onclick="V=\'chamber\';R()">Update</button></div>':'';
@@ -1120,8 +1109,8 @@ function rTaskCore(){
   (bulkMode&&bulkSel.size&&tTab==='pending'?'<div class="bulk-bar"><span class="bl">'+bulkSel.size+' tasks</span><button class="btn bsm bp" onclick="F={};modal=\'bulkTaskEdit\';R()">\u270e Edit fields</button><button class="btn bsm bs" onclick="bulkTaskAction(\'today\')">\ud83d\udccc Today</button><button class="btn bsm bs" onclick="bulkTaskAction(\'tomorrow\')">\u27a1 Tomorrow</button><button class="btn bsm bok" onclick="bulkTaskAction(\'done\')">\u2713 Done</button><button class="btn bsm bs" onclick="clearBulk()">Clear</button></div>':'')+(bulkMode&&tTab==='done'?'<div class="bulk-bar"><span class="bl">'+bulkSel.size+' selected</span><button class="btn bsm bs" onclick="selectAllTasks()">Select All</button><button class="btn bsm bok" onclick="bulkTaskAction(\'undone\')">Undo Done</button><button class="btn bsm bdn" onclick="bulkTaskAction(\'delete\')">Delete</button><button class="btn bsm bs" onclick="clearBulk()">Clear</button></div>':'')+
   (taskMatterFilter?'<div class="bulk-bar" style="background:var(--acL)"><span class="bl">Filtered by: '+(D.matters.find(function(x){return x.id===taskMatterFilter})||{}).title+'</span><button class="btn bsm bp" onclick="taskMatterFilter=\'\';R()">\u2715 Show All</button></div>':'')+
   '<div class="fb"><input placeholder="Search tasks…" value="'+esc(tSearch)+'" id="taskSearchInput" oninput="tSearch=this.value;debR()"></div>'+
-  (mob()?(tTab==='pending'?msort([['perfDate','Perf. Date'],['deadline','Deadline'],['courtdl','Court Deadline'],['limtill','Limitation Till'],['limstretch','Lim. Stretch'],['title','Task'],['matter','Matter'],['ndoh','NDOH']],tSort2,tSortDir,'tSortSet'):msort([['completed','Completed Date'],['title','Task'],['matter','Matter'],['perfDate','Perf. Date']],tSort2,tSortDir,'tSortSet'))+taskCards(flat,t)
-   :'<div class="card"><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+(bulkMode?'<th></th>':'<th></th>')+'<th class="so" style="min-width:220px" onclick="colSort(\'title\')">Task'+sar('title',tSort2,tSortDir)+'</th><th class="so" style="min-width:160px" onclick="colSort(\'matter\')">Matter'+sar('matter',tSort2,tSortDir)+'</th><th class="so" onclick="colSort(\'ndoh\')">NDOH'+sar('ndoh',tSort2,tSortDir)+'</th><th class="so" onclick="colSort(\'cn\')">Case No.'+sar('cn',tSort2,tSortDir)+'</th><th class="so" onclick="colSort(\'kind\')">Kind'+sar('kind',tSort2,tSortDir)+'</th><th class="so" onclick="colSort(\'perfDate\')">Perf. Date'+sar('perfDate',tSort2,tSortDir)+'</th><th style="min-width:120px" class="so" onclick="colSort(\'deadline\')">Deadline'+sar('deadline',tSort2,tSortDir)+'</th><th style="min-width:130px" class="so" onclick="colSort(\'courtdl\')">Court Deadline'+sar('courtdl',tSort2,tSortDir)+'</th><th style="min-width:150px" class="so" onclick="colSort(\'limtill\')">Limitation Till'+sar('limtill',tSort2,tSortDir)+'</th><th style="min-width:150px" class="so" onclick="colSort(\'limstretch\')">Limitation Stretch'+sar('limstretch',tSort2,tSortDir)+'</th>'+(tTab==='done'?'<th class="so" onclick="colSort(\'completed\')">Completed'+sar('completed',tSort2,tSortDir)+'</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>');
+  (mob()?(tTab==='pending'?msort([['perfDate','Perf. Date'],['deadline','Deadline'],['courtdl','Court Deadline'],['title','Task'],['matter','Matter'],['ndoh','NDOH']],tSort2,tSortDir,'tSortSet'):msort([['completed','Completed Date'],['title','Task'],['matter','Matter'],['perfDate','Perf. Date']],tSort2,tSortDir,'tSortSet'))+taskCards(flat,t)
+   :'<div class="card"><div style="overflow-x:auto"><table class="tbl"><thead><tr>'+(bulkMode?'<th></th>':'<th></th>')+'<th class="so" style="min-width:220px" onclick="colSort(\'title\')">Task'+sar('title',tSort2,tSortDir)+'</th><th class="so" style="min-width:160px" onclick="colSort(\'matter\')">Matter'+sar('matter',tSort2,tSortDir)+'</th><th class="so" onclick="colSort(\'ndoh\')">NDOH'+sar('ndoh',tSort2,tSortDir)+'</th><th class="so" onclick="colSort(\'cn\')">Case No.'+sar('cn',tSort2,tSortDir)+'</th><th class="so" onclick="colSort(\'kind\')">Kind'+sar('kind',tSort2,tSortDir)+'</th><th class="so" onclick="colSort(\'perfDate\')">Perf. Date'+sar('perfDate',tSort2,tSortDir)+'</th><th style="min-width:120px" class="so" onclick="colSort(\'deadline\')">Deadline'+sar('deadline',tSort2,tSortDir)+'</th><th style="min-width:130px" class="so" onclick="colSort(\'courtdl\')">Court Deadline'+sar('courtdl',tSort2,tSortDir)+'</th>'+(tTab==='done'?'<th class="so" onclick="colSort(\'completed\')">Completed'+sar('completed',tSort2,tSortDir)+'</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>');
 }
 
 function bulkTaskAction(action){var count=0;if(action==='today'||action==='tomorrow'){var dt=action==='today'?TD():addD(TD(),1);var ord=getTaskOrder();bulkSel.forEach(function(key){var parts=key.split('|');var m=D.matters.find(function(x){return x.id===parts[0]});if(m){var t=m.tk.find(function(x){return x.id===parts[1]});if(t){t.perfDate=dt;count++;if(action==='today'&&ord.indexOf(key)<0)ord.push(key)}}});if(action==='today')setTaskOrder(ord);bulkSel.clear();bulkMode=false;R();push();toast(count+' scheduled for '+action);return}
@@ -1671,24 +1660,6 @@ function rToolCourtFee(){
   '</div></div>';
 }
 
-// ====== LIMITATION CHECKER ======
-function limRefCards(arr){if(!arr.length)return '<div class="lcard es"><p>No matching article</p></div>';var h='<div class="lgrid" style="padding:10px">';arr.forEach(function(a){var col=a.div==='Suit'?'var(--ac)':a.div==='Appeal'?'var(--wn)':'var(--pu)';var bg=a.div==='Suit'?'var(--acL)':a.div==='Appeal'?'var(--wnL)':'var(--puL)';h+='<div class="lcard" onclick="limChkId=\''+a.art+'\';R()"><div class="lc-top"><span class="pri-dot" style="background:'+col+'"></span><div class="lc-title">Art '+a.art+' <span class="bg" style="background:'+bg+';color:'+col+';font-size:9px">'+a.div+'</span></div></div><div class="lc-meta">'+esc(a.desc)+'</div><div class="lc-row"><span class="chip chip-ac">\u23f3 '+LIM.periodLabel(a.period)+'</span></div><div class="lc-meta" style="font-size:11px;color:var(--t2)">Runs from: '+esc(a.from)+'</div></div>';});return h+'</div>';}
-function rLimitation(){
-  if(typeof LIM==='undefined')return'<div class="ph"><div class="pt">Limitation</div></div><div class="card"><div class="card-b es"><p>Limitation engine failed to load.</p></div></div>';
-  var q=(limSearch||'').toLowerCase();
-  var results=q?LIM.ARTICLES.filter(function(a){return a.art.toLowerCase().indexOf(q)>=0||a.desc.toLowerCase().indexOf(q)>=0||a.from.toLowerCase().indexOf(q)>=0||a.part.toLowerCase().indexOf(q)>=0}):LIM.ARTICLES;
-  var refRows='';results.slice(0,60).forEach(function(a){refRows+='<tr style="cursor:pointer" onclick="limChkId=\''+a.art+'\';R()"><td style="font-weight:700;white-space:nowrap">Art '+a.art+'</td><td style="font-size:12px">'+esc(a.desc)+'</td><td style="white-space:nowrap;font-weight:600;color:var(--ac)">'+LIM.periodLabel(a.period)+'</td><td style="font-size:11px;color:var(--t2)">'+esc(a.from)+'</td><td><span class="bg" style="background:'+(a.div==='Suit'?'var(--acL);color:var(--ac)':a.div==='Appeal'?'var(--wnL);color:var(--wn)':'var(--puL);color:var(--pu)')+'">'+a.div+'</span></td></tr>'});
-  if(!refRows)refRows='<tr><td colspan="5" class="es"><p>No matching article</p></td></tr>';
-  var calc='';
-  if(limChkId&&limChkTrigger){calc=limPreviewHtml(limChkId,limChkTrigger);}
-  else calc='<div style="font-size:12px;color:var(--mu);padding:6px 0">Choose an article/statute and a trigger date to compute the limitation.</div>';
-  return '<div class="ph"><div><div class="pt">Limitation Checker</div><div class="ps">The Limitation Act, 1963 \u2014 Schedule (Articles 1\u2013137) + special statutes</div></div></div>'+
-  '<div class="warn-banner" style="background:var(--acL);border-color:var(--ac);color:var(--ac)">\u2696 Computed as an aid only \u2014 day of the trigger is excluded (S.12); court holidays (S.4) &amp; exclusions (S.12\u201315) are not auto-applied. Always verify against the bare Act.</div>'+
-  '<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>\ud83e\uddee Calculator</h3></div><div class="card-b">'+
-    '<div class="fr"><div class="fl"><label>Nature of proceeding</label><select onchange="limChkId=this.value;R()">'+limOptionsHtml(limChkId)+'</select></div><div class="fl"><label>Trigger date (limitation begins)</label><input type="date" value="'+(limChkTrigger||'')+'" oninput="limChkTrigger=this.value" onchange="R()"></div></div>'+
-    calc+'</div></div>'+
-  '<div class="card"><div class="card-h"><h3>\ud83d\udcd6 Article reference</h3><input placeholder="Search article no., subject, trigger\u2026" value="'+esc(limSearch)+'" style="max-width:280px" oninput="limSearch=this.value;debR()"></div>'+(mob()?limRefCards(results.slice(0,60)):'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Article</th><th>Description</th><th>Period</th><th>Runs from</th><th>Division</th></tr></thead><tbody>'+refRows+'</tbody></table></div>')+(results.length>60?'<div style="padding:10px;font-size:11px;color:var(--mu);text-align:center">Showing first 60 of '+results.length+' \u2014 refine your search.</div>':'')+'</div>';
-}
 
 // ====== CHAMBER CALENDAR ======
 function rChamber(){
@@ -1889,42 +1860,6 @@ function rCourtDlForm(){var c=F.courtDl||{};if(!c.on)return'';var mode=c.mode||'
   '<div class="fl"><label>Deadline mode</label><select onchange="F.courtDl.mode=this.value;R()"><option value="duration"'+(mode!=='custom'?' selected':'')+'>Duration from order</option><option value="custom"'+(mode==='custom'?' selected':'')+'>Custom date</option></select></div></div>'+
   (mode==='custom'?'<div class="fl"><label>Deadline date</label><input type="date" value="'+(c.customDate||'')+'" onchange="F.courtDl.customDate=this.value;R()"></div>':'<div class="fl"><label>Time granted</label><div style="display:flex;gap:6px"><input type="number" min="0" style="width:90px" value="'+(c.num||'')+'" oninput="F.courtDl.num=parseInt(this.value)||0;debR()"><select style="width:auto" onchange="F.courtDl.unit=this.value;R()"><option value="days"'+(!c.unit||c.unit==='days'?' selected':'')+'>Days</option><option value="weeks"'+(c.unit==='weeks'?' selected':'')+'>Weeks</option><option value="months"'+(c.unit==='months'?' selected':'')+'>Months (30d)</option><option value="years"'+(c.unit==='years'?' selected':'')+'>Years</option></select></div></div>')+
   (dd?'<div style="font-size:12px;color:var(--ac);font-weight:700;margin-top:8px">\u2696 Court deadline: '+fD(dd)+' \u00b7 '+dLeft(dU(dd))+'</div>':'')+
-  '</div>';
-}
-
-// ====== LIMITATION ENGINE GLUE ======
-function limRuleFor(id){if(!id||typeof LIM==='undefined')return null;if(id.indexOf('sp:')===0)return LIM.ruleBySpecial(id.slice(3));return LIM.ruleByArticle(id)}
-function limForTask(t){if(!t||!t.limId||!t.limTrigger||typeof LIM==='undefined')return null;var r=limRuleFor(t.limId);if(!r)return null;var res=LIM.compute(t.limTrigger,r);res.rule=r;return res}
-function limOptionsHtml(sel){
-  if(typeof LIM==='undefined')return'';
-  function grp(label,items){return'<optgroup label="'+label+'">'+items.map(function(a){var lab='Art '+a.art+' \u2014 '+a.desc+' ('+LIM.periodLabel(a.period)+')';return'<option value="'+a.art+'"'+(sel===a.art?' selected':'')+'>'+lab.replace(/"/g,'&quot;')+'</option>'}).join('')+'</optgroup>'}
-  var suits=LIM.ARTICLES.filter(function(a){return a.div==='Suit'});
-  var apps=LIM.ARTICLES.filter(function(a){return a.div==='Appeal'});
-  var applic=LIM.ARTICLES.filter(function(a){return a.div==='Application'});
-  var sp='<optgroup label="Special statutes (hard outer cap)">'+LIM.SPECIAL.map(function(s){return'<option value="sp:'+s.id+'"'+(sel==='sp:'+s.id?' selected':'')+'>'+(s.name+' \u2014 '+s.desc).replace(/"/g,'&quot;')+'</option>'}).join('')+'</optgroup>';
-  return'<option value="">Select article / statute\u2026</option>'+sp+grp('First Division \u2014 Suits (S.5 condonation N/A)',suits)+grp('Second Division \u2014 Appeals (S.5 applies)',apps)+grp('Third Division \u2014 Applications (S.5 applies)',applic);
-}
-function limPreviewHtml(id,trigger){
-  if(!id||!trigger||typeof LIM==='undefined')return'';
-  var r=limRuleFor(id);if(!r)return'';var res=LIM.compute(trigger,r);var meta=r.meta;
-  function daysTag(n){if(n===null||n===undefined)return'';return n<0?'<span style="color:var(--dn);font-weight:700">'+Math.abs(n)+' d overdue</span>':'<span style="color:'+(n<=15?'var(--dn)':n<=45?'var(--wn)':'var(--ok)')+';font-weight:700">'+n+' d left</span>'}
-  var stretchLine;
-  if(res.stretchKind==='capped')stretchLine='<div style="font-weight:800;color:var(--dn)">'+fD(res.stretch)+'</div><div style="font-size:11px;color:var(--mu)">'+res.stretchTotal+' d total \u00b7 '+daysTag(res.stretchLeft)+'</div>';
-  else if(res.stretchKind==='discretionary')stretchLine='<div style="font-size:12px;color:var(--wn);font-weight:700">Discretionary \u2014 S.5</div><div style="font-size:10px;color:var(--mu)">No fixed outer date; court may condone for sufficient cause.</div>';
-  else stretchLine='<div style="font-size:12px;color:var(--t2);font-weight:700">Not condonable</div><div style="font-size:10px;color:var(--mu)">Suits: S.5 does not apply. Limitation Till is a hard bar.</div>';
-  return'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">'+
-    '<div style="background:var(--sf2);border:1px solid var(--bd);border-radius:9px;padding:9px 11px"><div style="font-size:9px;font-weight:800;color:var(--ac);letter-spacing:.04em">LIMITATION TILL</div><div style="font-weight:800;font-size:15px">'+fD(res.till)+'</div><div style="font-size:11px;color:var(--mu)">'+LIM.periodLabel(r.period)+' \u00b7 '+daysTag(res.tillLeft)+'</div></div>'+
-    '<div style="background:var(--sf2);border:1px solid var(--bd);border-radius:9px;padding:9px 11px"><div style="font-size:9px;font-weight:800;color:var(--dn);letter-spacing:.04em">LIMITATION STRETCH</div>'+stretchLine+'</div>'+
-    '</div><div style="font-size:10px;color:var(--mu);margin-top:6px;line-height:1.5">\u2696 <b>'+(meta.name||('Article '+meta.art))+'</b> \u2014 runs from: <i>'+esc(meta.from)+'</i>.'+(meta.note?' '+esc(meta.note):'')+' Day of the trigger event is excluded (S.12). Verify against the bare Act.</div>';
-}
-function rFilingQ(){
-  if(F.kind!=='Filing')return'';
-  var trig=F.limTrigger||'';
-  return'<div style="border:1.5px solid var(--ac);border-radius:11px;padding:13px;margin:4px 0 8px;background:var(--acL)">'+
-    '<div style="font-size:11px;font-weight:800;color:var(--ac);margin-bottom:8px;letter-spacing:.03em">\u2696 LIMITATION QUESTIONNAIRE (Filing)</div>'+
-    '<div class="fl"><label>Nature of filing (Limitation Act article / statute)</label><select onchange="F.limId=this.value;R()">'+limOptionsHtml(F.limId)+'</select></div>'+
-    '<div class="fl"><label>Trigger date \u2014 when limitation begins to run</label><input type="date" value="'+trig+'" oninput="F.limTrigger=this.value" onchange="R()"></div>'+
-    (F.limId&&trig?limPreviewHtml(F.limId,trig):'<div style="font-size:11px;color:var(--mu)">Pick the article/statute and the trigger date to compute Limitation Till & Stretch.</div>')+
   '</div>';
 }
 
@@ -2230,7 +2165,7 @@ function rTMF(){var mode=F._mode==='tl'?'tl':'task';var toggle=(!F._e)?'<div cla
   var box='border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--sf2)';
   var mtg=F.isMtg?'<div style="'+box+';border-color:'+hlC('t-mtg')+'"><div class="fr"><div class="fl"><label>Meeting type</label>'+combo('tmtype',D.mtgTypes||[],F.mtgType,'F.mtgType=this.value','Client Meeting')+'</div><div class="fl"><label>Time</label><input value="'+esc(F.mtgTime||'')+'" oninput="F.mtgTime=this.value" placeholder="3:00 PM"></div></div><div class="fl" style="margin:0"><label>Location</label>'+combo('tmloc',D.locations||[],F.mtgLoc,'F.mtgLoc=this.value','Chamber / Office')+'</div><div style="font-size:11px;color:var(--mu);margin-top:6px">Appears in Meetings too \u2014 edits in either place stay in sync. Attendees = Assigned To.</div></div>':'';
   return toggle+(F._tlTask?tlBanner():'')+mCtx(m)+mSel+'<div class="fl"><label>Title *</label><input value="'+esc(F.title||'')+'" oninput="F.title=this.value"></div>'+
-  '<div class="fl"><label>Kind</label>'+combo('tknd',D.taskKinds||[],F.kind,'F.kind=this.value','Type Filing for limitation tracking\u2026').replace('oninput="F.kind=this.value"','oninput="F.kind=this.value" onchange="F.kind=this.value;R()"')+'</div>'+draftChips()+rFilingQ()+
+  '<div class="fl"><label>Kind</label>'+combo('tknd',D.taskKinds||[],F.kind,'F.kind=this.value','e.g. Drafting, Filing, Appearance\u2026').replace('oninput="F.kind=this.value"','oninput="F.kind=this.value" onchange="F.kind=this.value;R()"')+'</div>'+draftChips()+
   taskDatesHtml(hasM,m)+
   '<div class="fl"><label>Court-ordered deadline?</label><select onchange="F.courtDl=F.courtDl||{};F.courtDl.on=(this.value===\'yes\');R()"><option value="no"'+(!(F.courtDl&&F.courtDl.on)?' selected':'')+'>No</option><option value="yes"'+((F.courtDl&&F.courtDl.on)?' selected':'')+'>Yes</option></select></div>'+rCourtDlForm()+
   '<div class="fl"><label>Assigned To</label>'+combo('asgn',D.team,F.assignedTo,'F.assignedTo=this.value','Name(s), comma separated')+teamChips('F.assignedTo',F.assignedTo)+'</div>'+
@@ -2244,7 +2179,7 @@ function eT(src,tid){var m=mById(src);if(!m)return;var t=(m.tk||[]).find(functio
 function buildTaskRec(mid,id,mm){var hasM=mid!==PMID;var pM=hasM?F.pMode:'date',dM=F.dMode||'date';if(!hasM&&dM==='ndoh')dM='date';var useN=hasM&&(pM==='ndoh'||dM==='ndoh');var recur=F.recur&&F.recur!=='none';
   var perf=F.perfDate||'',due=dM==='none'?'':(F.dueDate||'');if(dM==='perf'&&pM==='date'){var o=F.dlp||{};due=perf?ndShift(perf,(o.dir==='before'?-1:1)*(+o.num||0),o.unit||'days'):''}if(recur&&!useN&&dM==='date'&&!due)due=perf;if(!perf&&!useN)perf=due;
   var cfg=null;if(useN){cfg=_ndCfgFromForm();cfg.spawned=(F._e&&F.ndoh&&F.ndoh.spawned&&!F._ndoh)?F.ndoh.spawned.slice():[];if(F._ndoh)cfg.recur=false;var h=F._ndohHid&&mm&&(mm.h||[]).find(function(x){return x.id===F._ndohHid});var nd=h&&h.dt>=TD()?h.dt:(mm?nxDt(mm):null);if(nd){var dts=ndohDates(cfg,nd,{perfDate:perf,dueDate:due});perf=dts.perf;due=dts.due}}
-  return{id:id,title:(F.title||'').trim(),kind:F.kind||'',perfDate:perf,dueDate:due,priority:F.priority,status:F.status||'Pending',assignedTo:F.assignedTo||'',expectedMins:F.expectedMins||0,actualMins:F.actualMins||0,startedAt:0,completedAt:F.completedAt||'',subTasks:F._bulk?(F.subTasks||[]).map(function(x){return{id:uid(),title:x.title,status:'Pending',completedAt:'',perfDate:'',dueDate:''}}):(F.subTasks||[]),recur:F.recur||'none',recurDays:F.recurDays||0,recurUnit:F.recurUnit||'days',_spawned:F._spawned||false,limId:F.limId||'',limTrigger:F.limTrigger||'',courtDl:(F.courtDl&&F.courtDl.on)?cl(F.courtDl):null,tlId:F.tlId||'',tlDlId:F.tlDlId||'',_tlTask:F._tlTask||false,tlAfter:F.tlAfter||'',noDl:dM==='none',dlp:(dM==='perf'&&pM==='date')?cl(F.dlp):null,ndoh:cfg,_ndoh:false,_ndohSrc:F._ndohSrc||'',_ndohHid:useN?(F._ndohHid||''):'',_ndohBound:useN&&!!(F._e&&F._ndohHid),isMtg:!!F.isMtg,mtgTime:F.mtgTime||'',mtgLoc:F.mtgLoc||'',mtgType:F.mtgType||'',mtgId:F._bulk?'':(F.mtgId||''),_fromOverdue:F._fromOverdue||false,_perfPin:(F._perfPin&&F.perfDate===F._perfPin)?F._perfPin:''}}
+  return{id:id,title:(F.title||'').trim(),kind:F.kind||'',perfDate:perf,dueDate:due,priority:F.priority,status:F.status||'Pending',assignedTo:F.assignedTo||'',expectedMins:F.expectedMins||0,actualMins:F.actualMins||0,startedAt:0,completedAt:F.completedAt||'',subTasks:F._bulk?(F.subTasks||[]).map(function(x){return{id:uid(),title:x.title,status:'Pending',completedAt:'',perfDate:'',dueDate:''}}):(F.subTasks||[]),recur:F.recur||'none',recurDays:F.recurDays||0,recurUnit:F.recurUnit||'days',_spawned:F._spawned||false,courtDl:(F.courtDl&&F.courtDl.on)?cl(F.courtDl):null,tlId:F.tlId||'',tlDlId:F.tlDlId||'',_tlTask:F._tlTask||false,tlAfter:F.tlAfter||'',noDl:dM==='none',dlp:(dM==='perf'&&pM==='date')?cl(F.dlp):null,ndoh:cfg,_ndoh:false,_ndohSrc:F._ndohSrc||'',_ndohHid:useN?(F._ndohHid||''):'',_ndohBound:useN&&!!(F._e&&F._ndohHid),isMtg:!!F.isMtg,mtgTime:F.mtgTime||'',mtgLoc:F.mtgLoc||'',mtgType:F.mtgType||'',mtgId:F._bulk?'':(F.mtgId||''),_fromOverdue:F._fromOverdue||false,_perfPin:(F._perfPin&&F.perfDate===F._perfPin)?F._perfPin:''}}
 function svT(){if(_offGuard())return;if(!F.title)return toast('Title required');autoAdd('taskKinds',F.kind);_ltok(F.assignedTo).forEach(function(n){autoAdd('team',n)});if(!F._mid)F._mid=PMID;_taskInitModes();
   var id=F._e?F.id:uid();var tgt=mById(F._mid);if(!tgt)return toast('Matter not found');var t=buildTaskRec(F._mid,id,tgt);tgt.tk=tgt.tk||[];var i=tgt.tk.findIndex(function(x){return x.id===id});if(i>=0)tgt.tk[i]=t;else tgt.tk.push(t);
   if(t.isMtg)linkMtgFromTask(F._mid,t);else if(t.mtgId){D.meetings=(D.meetings||[]).filter(function(x){return x.id!==t.mtgId});t.mtgId=''}
@@ -2330,7 +2265,7 @@ function rPalette(){var tabs=[];HL.forEach(function(h){if(tabs.indexOf(h[0])<0)t
   return'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start"><div class="card"><div class="card-b"><h3 style="margin-bottom:4px">\ud83c\udfa8 Assign a highlight</h3><p style="font-size:12px;color:var(--t2);margin-bottom:12px">A colour set for a tab applies in all of its sub-tabs. Holiday colours are set per holiday in Calendar View.</p><div class="fr"><div class="fl"><label>Tab</label><select onchange="palTab=this.value;palKey=\'\';R()">'+tabs.map(function(t){return'<option'+(t===palTab?' selected':'')+'>'+t+'</option>'}).join('')+'</select></div><div class="fl"><label>Function</label><select onchange="palKey=this.value;R()">'+items.map(function(h){return'<option value="'+h[1]+'"'+(h[1]===palKey?' selected':'')+'>'+h[2]+'</option>'}).join('')+'</select></div></div><div class="fl"><label>Colour</label><div style="display:flex;gap:8px;flex-wrap:wrap">'+sw+'</div></div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div style="flex:1;padding:10px 12px;border-radius:9px;background:'+hlBg(palKey,16)+';border-left:4px solid var(--hl-'+palKey+');font-size:13px;font-weight:600">Preview \u2014 '+cur[2]+'</div><button class="btn bs bsm" onclick="setPal(\''+palKey+'\',\'\')">Reset</button></div></div></div><div class="card"><div class="card-b">'+rows+'</div></div></div>'}
 
 // ---- Notifications ----
-var NOTIF=[['Tasks','tasks','Today\u2019s tasks \u2014 hourly in working hours until done',1],['Tasks','overdue','Overdue tasks \u2014 morning summary',1],['Tasks','dlSoon','Deadlines approaching',1,'dlDays',1,'day(s) before'],['Tasks','courtDl','Court-ordered deadlines & limitation',1,'courtDays',3,'day(s) before'],['Tasks','tlSteps','Timeline steps due / predecessor running late',1],
+var NOTIF=[['Tasks','tasks','Today\u2019s tasks \u2014 hourly in working hours until done',1],['Tasks','overdue','Overdue tasks \u2014 morning summary',1],['Tasks','dlSoon','Deadlines approaching',1,'dlDays',1,'day(s) before'],['Tasks','courtDl','Court-ordered deadlines',1,'courtDays',3,'day(s) before'],['Tasks','tlSteps','Timeline steps due / predecessor running late',1],
  ['Hearings','hToday','Today\u2019s hearings \u2014 morning brief',1],['Hearings','hearings','Next working day hearings \u2014 evening brief',1],['Hearings','hHoliday','Hearings falling on holidays',1],['Matters','noNdoh','Matters without next date \u2014 daily',1],
  ['Meetings','mtg','Meetings \u2014 before start time',1,'mtgMins',30,'minutes before'],
  ['Clients & Money','retainer','Retainers / plans ending within 31 days \u2014 weekly',1],['Clients & Money','fees','Outstanding fees \u2014 Monday',1],['Clients & Money','recover','Expenses pending recovery \u2014 Monday',0],['Clients & Money','payables','Amounts to pay team members \u2014 Monday',0],
@@ -2354,7 +2289,7 @@ function fireNotif(force){var a=getAlerts();if(!a.enabled||typeof Notification==
   if(a.tasks&&(force||work))once(td+'-tasks-'+hr,function(){var l=pend.filter(function(x){return x.perfDate===td||x.dueDate===td});if(!l.length)return false;notify('\ud83d\udccc '+l.length+' task'+(l.length>1?'s':'')+' for today',l.slice(0,3).map(function(t){return t.title}).join(' \u2022 ')+(l.length>3?' \u2026':''),'tasks-today')});
   if(a.overdue&&(force||hr>=a.morning))once(td+'-overdue',function(){var l=pend.filter(function(x){return x.dueDate&&x.dueDate<td});if(!l.length)return false;notify('\u26a0 '+l.length+' overdue task'+(l.length>1?'s':''),l.slice(0,3).map(function(t){return t.title+' (-'+(-dU(t.dueDate))+'d)'}).join(' \u2022 '),'overdue')});
   if(a.dlSoon&&(force||hr>=a.morning))once(td+'-dl',function(){var n=+a.dlDays||1;var l=pend.filter(function(x){return x.dueDate&&dU(x.dueDate)>0&&dU(x.dueDate)<=n});if(!l.length)return false;notify('\u23f0 '+l.length+' deadline'+(l.length>1?'s':'')+' within '+n+' day'+(n>1?'s':''),l.slice(0,3).map(function(t){return t.title+' \u2014 '+fDs(t.dueDate)}).join(' \u2022 '),'dl')});
-  if(a.courtDl&&(force||hr>=a.morning))once(td+'-court',function(){var n=+a.courtDays||3;var l=[];pend.forEach(function(x){var cd=x.courtDl&&x.courtDl.on?courtDlDate(x.courtDl):'';if(cd&&dU(cd)>=0&&dU(cd)<=n)l.push(x.title+' \u2014 court '+fDs(cd));try{var lim=limForTask(x);if(lim&&lim.tillLeft>=0&&lim.tillLeft<=n)l.push(x.title+' \u2014 limitation '+fDs(lim.till))}catch(e){}});if(!l.length)return false;notify('\u2696 Court deadlines / limitation',l.slice(0,3).join(' \u2022 '),'court')});
+  if(a.courtDl&&(force||hr>=a.morning))once(td+'-court',function(){var n=+a.courtDays||3;var l=[];pend.forEach(function(x){var cd=x.courtDl&&x.courtDl.on?courtDlDate(x.courtDl):'';if(cd&&dU(cd)>=0&&dU(cd)<=n)l.push(x.title+' \u2014 court '+fDs(cd));});if(!l.length)return false;notify('\u2696 Court deadlines',l.slice(0,3).join(' \u2022 '),'court')});
   if(a.tlSteps&&(force||hr>=a.morning))once(td+'-tl',function(){var l=[];(D.timelines||[]).forEach(function(t){tlCompute(t).forEach(function(c){if(!c.done&&(c.end===td||c.slip>0))l.push((c.label||t.title)+(c.slip?' (late '+c.slip+'d)':' (due today)'))})});if(!l.length)return false;notify('\u23f3 Timeline',l.slice(0,3).join(' \u2022 '),'tl')});
   if(a.hToday&&(force||hr>=a.morning))once(td+'-htoday',function(){var l=upH().filter(function(h){return h.dt===td});if(!l.length)return false;notify('\ud83c\udfdb '+l.length+' hearing'+(l.length>1?'s':'')+' today',l.slice(0,3).map(function(h){return h.mt+(h.mct?' ('+h.mct+')':'')}).join(' \u2022 '),'htoday')});
   if(a.hearings&&(force||hr>=a.evening))once(td+'-hbrief',function(){var nx=addD(td,1),g=0;while((dow(nx)===0||holOn(nx).length)&&g<10){nx=addD(nx,1);g++}var l=upH().filter(function(h){return h.dt===nx});if(!l.length)return false;notify('\ud83c\udfdb '+l.length+' hearing'+(l.length>1?'s':'')+' on '+DOW[dow(nx)]+' '+fDs(nx),l.slice(0,3).map(function(h){return h.mt+(h.mct?' ('+h.mct+')':'')}).join(' \u2022 '),'hbrief')});
