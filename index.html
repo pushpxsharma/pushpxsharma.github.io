@@ -4,11 +4,11 @@
 <title>LegalDesk</title>
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="icon" type="image/png" sizes="512x512" href="icon-512.png"><link rel="shortcut icon" href="favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="icon-180.png"><link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="corresp-data.js"></script>
 <script src="classification-data.js"></script>
 <link rel="manifest" href="manifest.json">
@@ -457,15 +457,6 @@ html,body{overflow-x:hidden;max-width:100%}
 </style></head><body>
 <div class="app" id="app"></div>
 <div class="toast" id="toast"></div>
-<template id="__bundler_thumbnail" data-bg-color="#0f172a">
-  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
-    <defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>
-    <rect width="1200" height="800" fill="#0f172a"/>
-    <rect x="470" y="270" width="260" height="260" rx="58" fill="url(#ldg)"/>
-    <text x="600" y="455" text-anchor="middle" fill="#fff" font-size="150" font-family="Inter,sans-serif" font-weight="800">LD</text>
-    <text x="600" y="600" text-anchor="middle" fill="#94a3b8" font-size="34" font-family="Inter,sans-serif" font-weight="700" letter-spacing="6">LEGALDESK</text>
-  </svg>
-</template>
 
 
 <script>
@@ -553,7 +544,7 @@ var DEF={matters:[],clients:[],drafts:[],inputMem:{},draftKinds:[],draftActs:[],
 // Initial 37 matters
 var IM=[];
 
-var D;function sL(){if(!_applyingRemote)_stamp();try{localStorage.setItem(DK,JSON.stringify(D))}catch(e){}schedulePush()}
+var D;
 function lL(){try{var s=localStorage.getItem(DK);if(s){D=JSON.parse(s);Object.keys(DEF).forEach(function(k){if(!(k in D))D[k]=Array.isArray(DEF[k])?DEF[k].slice():DEF[k]});if(!D.clients)D.clients=[];if(D.taskTemplates)delete D.taskTemplates;if(!D.meetings)D.meetings=[];if(!D.adminExp)D.adminExp=[];if(!D.payees)D.payees=[];if(!D.payables)D.payables=[];if(!D.vendors)D.vendors=[];if(!D.locations)D.locations=[];if(!D.purposes)D.purposes=[];if(!D.stations)D.stations=[];if(!D.props)D.props=[];if(!D.timelines)D.timelines=[];if(!D.personalTasks)D.personalTasks=[];if(!D.taskOrder){try{D.taskOrder=JSON.parse(localStorage.getItem('ld_taskOrder')||'[]')}catch(e){D.taskOrder=[]}}D.matters.forEach(function(m){m.fee=m.fee||{rates:[]};m.payments=m.payments||[];m.exp=m.exp||[];m.h=m.h||[];m.tk=m.tk||[];m.linked=m.linked||[];if(!m.orders)m.orders=[];if(!m.notes)m.notes=[];if(!m.folderNo)m.folderNo='';if(m.inCourt===undefined)m.inCourt=true;if(!m.fee.rates)m.fee.rates=[];m.h.forEach(function(h){if(!h.hType)h.hType='effective';if(h.chamberSync===undefined)h.chamberSync=false});m.tk.forEach(function(t){if(!t.subTasks)t.subTasks=[];if(!t.expectedMins)t.expectedMins=0;if(!t.actualMins)t.actualMins=0;if(!t.startedAt)t.startedAt=0;if(!t.completedAt)t.completedAt=''})})}else{D=cl(DEF);D.matters=cl(IM)}}catch(e){D=cl(DEF);D.matters=cl(IM)}}
 
 // State vars
@@ -1801,6 +1792,9 @@ function rSet(){
 function aCfg(f){var i=document.getElementById('cfI');if(i&&i.value.trim()&&D[f].indexOf(i.value.trim())<0){D[f].push(i.value.trim());i.value='';R();push()}}
 var _syncDiag=localStorage.getItem('ld_diag')||'';
 function _saveDiag(){try{localStorage.setItem('ld_diag',_syncDiag||'');localStorage.setItem('ld_diagT',_syncDiagT||'');localStorage.setItem('ld_errT',_syncErrT||'');localStorage.setItem('ld_lastErr',_syncErr||'')}catch(e){}}
+function _logDiag(m){try{var ts=new Date().toLocaleString();_syncDiag=('['+ts+'] '+m+'\n'+(_syncDiag||'')).slice(0,4000);_syncDiagT=ts;_saveDiag()}catch(e){}}
+window.addEventListener('error',function(ev){_logDiag('JS: '+((ev&&ev.message)||'error')+((ev&&ev.filename)?' @'+(ev.lineno||0)+':'+(ev.colno||0):''))});
+window.addEventListener('unhandledrejection',function(ev){var r=ev&&ev.reason;_logDiag('PROMISE: '+((r&&(r.message||r))||'rejected'))});
 function clearErr(){_syncErr='';_syncErrT='';_saveDiag();R()}
 function _autoBak(){try{var slim=_slim(D);if(!slim||!(slim.matters&&slim.matters.length))return;var prev=localStorage.getItem('ld_autobak');if(prev)localStorage.setItem('ld_autobak_prev',prev);localStorage.setItem('ld_autobak',JSON.stringify({t:new Date().toISOString(),data:slim}))}catch(e){}}
 function _autoBakInfo(){try{var s=localStorage.getItem('ld_autobak');if(!s)return null;var o=JSON.parse(s);return{t:o.t,n:(o.data.matters||[]).length}}catch(e){return null}}
@@ -1893,13 +1887,6 @@ function svDoc(){if(_offGuard())return;var m=D.matters.find(function(x){return x
 function delOrder(mid,oid){if(_offGuard())return;if(!confirm('Delete this order sheet?'))return;var m=D.matters.find(function(x){return x.id===mid});if(m)m.orders=(m.orders||[]).filter(function(o){return o.id!==oid});sL();push();R();toast('Order deleted')}
 function delNote(mid,oid){if(_offGuard())return;if(!confirm('Delete this note?'))return;var m=D.matters.find(function(x){return x.id===mid});if(m)m.notes=(m.notes||[]).filter(function(o){return o.id!==oid});sL();push();R();toast('Note deleted')}
 function viewDoc(mid,kind,oid){var m=D.matters.find(function(x){return x.id===mid});if(!m)return;var o=(kind==='order'?m.orders:m.notes||[]).find(function(x){return x.id===oid});if(!o)return;F={_vTitle:(o.title||(kind==='order'?'Order Sheet':'Note'))+' \u2014 '+fDs(o.date),_vDoc:o};modal='viewer';R()}
-function rViewer(){var o=F._vDoc;if(!o)return'';var body='';
-  if(o.text)body+='<div style="white-space:pre-wrap;line-height:1.6;font-size:14px;padding:14px;background:var(--sf2);border-radius:10px;border:1px solid var(--bd);margin-bottom:12px">'+esc(o.text)+'</div>';
-  if(o.file){if(o.fileType&&o.fileType.indexOf('pdf')>=0)body+='<iframe src="'+o.file+'" style="width:100%;height:62vh;border:1px solid var(--bd);border-radius:10px;background:#fff"></iframe>';
-    else body+='<img src="'+o.file+'" style="max-width:100%;border-radius:10px;border:1px solid var(--bd)">';
-    body+='<div style="margin-top:10px"><a class="btn bs bsm" href="'+o.file+'" download="'+esc(o.fileName||'attachment')+'">\u2b07 Download attachment</a></div>';}
-  if(!body)body='<div class="es"><p>Empty</p></div>';
-  return body+'<div class="mof"><button class="btn bs" onclick="modal=null;R()">Close</button></div>';}
 async function uploadHOrder(mid,hid){var inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,image/*';inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;if(f.size>30*1024*1024){toast('File too large (max 30MB)');return}var done=function(dataUrl,type){var m=D.matters.find(function(x){return x.id===mid});if(!m)return;var h=(m.h||[]).find(function(x){return x.id===hid});if(!h)return;h.order={file:dataUrl,fileName:f.name,fileType:type,uploadedAt:TD()};sL();push();R();toast('Order uploaded')};if(f.type.indexOf('image/')===0){var img=new Image();var rd=new FileReader();rd.onload=function(){img.onload=function(){var mx=1600,sc=Math.min(1,mx/Math.max(img.width,img.height));var c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',0.82),'image/jpeg')};img.src=rd.result};rd.readAsDataURL(f)}else{var r=new FileReader();r.onload=function(){done(r.result,f.type||'application/pdf')};r.readAsDataURL(f)}};inp.click()}
 function viewHOrder(mid,hid){var m=D.matters.find(function(x){return x.id===mid});if(!m)return;var h=(m.h||[]).find(function(x){return x.id===hid});if(!h||!h.order)return;F={_vTitle:'Order \u2014 '+fD(h.dt),_vDoc:{title:'Order dated '+fD(h.dt),date:h.dt,text:'',file:h.order.file,fileName:h.order.fileName,fileType:h.order.fileType}};modal='viewer';R()}
 function delHOrder(mid,hid){if(_offGuard())return;if(!confirm('Delete this order?'))return;var m=D.matters.find(function(x){return x.id===mid});if(!m)return;var h=(m.h||[]).find(function(x){return x.id===hid});if(h&&h.order){delete h.order;sL();push();R();toast('Order deleted')}}
